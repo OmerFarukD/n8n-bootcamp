@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>n8n × AI Agents × Full-Stack Müfredat</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080C14;
+    --surface: #0D1421;
+    --surface2: #111827;
+    --border: rgba(255,255,255,0.07);
+    --blue: #3B82F6;
+    --blue-dim: rgba(59,130,246,0.12);
+    --cyan: #06B6D4;
+    --amber: #F59E0B;
+    --green: #10B981;
+    --purple: #8B5CF6;
+    --rose: #F43F5E;
+    --text: #E2E8F0;
+    --muted: #64748B;
+    --white: #fff;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .hero {
+    position: relative;
+    padding: 80px 60px 60px;
+    background: linear-gradient(135deg, #0D1421 0%, #0A1628 60%, #091220 100%);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(59,130,246,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -100px; right: -100px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: var(--blue-dim);
+    border: 1px solid rgba(59,130,246,0.3);
+    color: var(--blue);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 4px;
+    margin-bottom: 28px;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(38px, 5vw, 64px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    margin-bottom: 20px;
+  }
+  .hero h1 span.accent { color: var(--blue); }
+  .hero h1 span.dim { color: var(--muted); }
+  .hero-sub {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 560px;
+    margin-bottom: 48px;
+  }
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 10px 20px;
+    border-radius: 40px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .stat-pill .icon { font-size: 16px; }
+  .stat-pill strong { color: var(--white); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 40px; }
+  section { padding: 70px 0 0; }
+
+  /* ── OVERVIEW TABLE ── */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 32px;
+  }
+  .ov-header { background: var(--surface2); padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .ov-row { display: contents; }
+  .ov-row > div {
+    padding: 14px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    vertical-align: middle;
+    transition: background 0.15s;
+  }
+  .ov-row:hover > div { background: rgba(255,255,255,0.02); }
+  .ov-row:last-child > div { border-bottom: none; }
+  .mod-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 500;
+  }
+  .mod-title { color: var(--white); font-weight: 500; }
+  .mod-tech { color: var(--muted); font-size: 12.5px; }
+  .mod-hours { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--amber); }
+  .has-project { color: var(--green); font-size: 13px; }
+  .no-project { color: var(--muted); font-size: 13px; }
+
+  /* ── SECTION TITLE ── */
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 10px;
+    display: block;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -0.5px;
+    margin-bottom: 32px;
+  }
+
+  /* ── MODULE CARDS ── */
+  .modules-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 0;
+  }
+  @media(max-width:720px) { .modules-grid { grid-template-columns: 1fr; } }
+
+  .mod-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .mod-card:hover { border-color: rgba(59,130,246,0.35); transform: translateY(-2px); }
+  .mod-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 14px 14px 0 0;
+  }
+  .mod-card.c1::before { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+  .mod-card.c2::before { background: linear-gradient(90deg, var(--purple), var(--blue)); }
+  .mod-card.c3::before { background: linear-gradient(90deg, var(--cyan), var(--green)); }
+  .mod-card.c4::before { background: linear-gradient(90deg, var(--amber), var(--rose)); }
+  .mod-card.c5::before { background: linear-gradient(90deg, var(--green), var(--cyan)); }
+  .mod-card.c6::before { background: linear-gradient(90deg, var(--rose), var(--purple)); }
+  .mod-card.c7::before { background: linear-gradient(90deg, var(--blue), var(--purple)); }
+  .mod-card.c8::before { background: linear-gradient(90deg, var(--amber), var(--green)); }
+  .mod-card.c9::before { background: linear-gradient(90deg, var(--cyan), var(--purple)); }
+  .mod-card.c0::before { background: linear-gradient(90deg, var(--green), var(--blue)); }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .card-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .card-hours {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    background: rgba(245,158,11,0.12);
+    border: 1px solid rgba(245,158,11,0.25);
+    color: var(--amber);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 16px;
+    line-height: 1.3;
+  }
+  .card-topics { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-bottom: 18px; }
+  .card-topics li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: #94A3B8;
+    line-height: 1.4;
+  }
+  .card-topics li::before {
+    content: '▸';
+    color: var(--blue);
+    font-size: 11px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+  .card-project {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(16,185,129,0.08);
+    border: 1px solid rgba(16,185,129,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: var(--green);
+    font-weight: 500;
+  }
+  .card-project .proj-icon { font-size: 14px; }
+
+  /* ── PROJECTS SECTION ── */
+  .projects-list { display: flex; flex-direction: column; gap: 14px; margin-top: 0; }
+  .proj-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    gap: 20px;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+  .proj-item:hover { border-color: rgba(59,130,246,0.3); }
+  .proj-num-badge {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--white);
+    flex-shrink: 0;
+  }
+  .proj-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+  .proj-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .proj-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 4px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .tag.blue { color: var(--blue); border-color: rgba(59,130,246,0.3); background: rgba(59,130,246,0.08); }
+  .tag.green { color: var(--green); border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08); }
+  .tag.purple { color: #A78BFA; border-color: rgba(139,92,246,0.3); background: rgba(139,92,246,0.08); }
+  .tag.amber { color: var(--amber); border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.08); }
+  .tag.cyan { color: var(--cyan); border-color: rgba(6,182,212,0.3); background: rgba(6,182,212,0.08); }
+
+  /* ── STACK TABLE ── */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 0;
+  }
+  @media(max-width:720px) { .stack-grid { grid-template-columns: 1fr; } }
+  .stack-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .stack-cat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .stack-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .stack-item:last-child { border-bottom: none; }
+  .stack-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .stack-name { font-size: 13px; color: var(--white); font-weight: 500; }
+  .stack-role { font-size: 11.5px; color: var(--muted); margin-left: auto; text-align: right; }
+
+  /* ── ASSESSMENT ── */
+  .assess-row { display: flex; gap: 12px; margin-top: 0; flex-wrap: wrap; }
+  .assess-card {
+    flex: 1;
+    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+  }
+  .assess-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 40px;
+    font-weight: 800;
+    color: var(--white);
+    margin-bottom: 6px;
+  }
+  .assess-label { font-size: 13px; color: var(--muted); }
+  .assess-card.a1 .assess-pct { color: var(--blue); }
+  .assess-card.a2 .assess-pct { color: var(--purple); }
+  .assess-card.a3 .assess-pct { color: var(--amber); }
+  .assess-card.a4 .assess-pct { color: var(--green); }
+
+  /* ── FOOTER ── */
+  .footer {
+    margin-top: 80px;
+    padding: 40px 60px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .footer strong { color: var(--white); }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 60px 0 0; }
+
+  /* ── animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate { animation: fadeUp 0.5s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="container">
+    <div class="hero-badge">Eğitim Müfredatı · 2026</div>
+    <h1>
+      n8n <span class="dim">×</span> <span class="accent">AI Agents</span><br>
+      <span class="dim">×</span> Full-Stack Dev
+    </h1>
+    <p class="hero-sub">Prompt mühendisliğinden AI agent tasarımına, bolt.new ile full-stack geliştirmeden n8n entegrasyonuna kadar kapsamlı pratik eğitim.</p>
+    <div class="stats-row">
+      <div class="stat-pill"><span class="icon">⏱</span><strong>27+ Saat</strong> İçerik</div>
+      <div class="stat-pill"><span class="icon">📦</span><strong>10 Modül</strong></div>
+      <div class="stat-pill"><span class="icon">🚀</span><strong>8 Proje</strong> + Final</div>
+      <div class="stat-pill"><span class="icon">🛠</span><strong>10+ Araç</strong> Stack</div>
+      <div class="stat-pill"><span class="icon">🎓</span>Başlangıç → İleri</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- OVERVIEW -->
+  <section>
+    <span class="section-label">Genel Bakış</span>
+    <div class="section-title">Müfredat Haritası</div>
+    <div class="overview-grid">
+      <div class="ov-header">#</div>
+      <div class="ov-header">Modül</div>
+      <div class="ov-header">Ana Teknoloji</div>
+      <div class="ov-header">Süre</div>
+      <div class="ov-header">Proje</div>
+
+      <div class="ov-row">
+        <div class="mod-num">01</div><div class="mod-title">Temeller & Ortam Kurulumu</div><div class="mod-tech">n8n · Node.js · VS Code</div><div class="mod-hours">2 sa</div><div class="no-project">Lab</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">02</div><div class="mod-title">Prompt Mühendisliği</div><div class="mod-tech">GPT-5.2 · Claude Sonnet 4 · Gemini 3.1</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 1</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">03</div><div class="mod-title">n8n Temel Kavramlar</div><div class="mod-tech">Workflow · Trigger · Node</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 2</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">04</div><div class="mod-title">n8n İleri Seviye</div><div class="mod-tech">HTTP · Webhook · Code Node</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 3</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">05</div><div class="mod-title">AI Agent Tasarımı</div><div class="mod-tech">o3 · DeepSeek-R1 · RAG</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 4</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">06</div><div class="mod-title">Full-Stack Geliştirme</div><div class="mod-tech">bolt.new · Lovable · Supabase</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 5</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">07</div><div class="mod-title">n8n ↔ Full-Stack Entegrasyon</div><div class="mod-tech">Webhook · REST API · SSE</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 6</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">08</div><div class="mod-title">Gerçek Dünya Projeleri I</div><div class="mod-tech">Tüm Stack</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 7</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">09</div><div class="mod-title">Gerçek Dünya Projeleri II</div><div class="mod-tech">Tüm Stack</div><div class="mod-hours">3 sa</div><div class="has-project">✓ Proje 8</div>
+      </div>
+      <div class="ov-row">
+        <div class="mod-num">10</div><div class="mod-title">Deploy & Production</div><div class="mod-tech">Vercel · Railway · n8n Cloud</div><div class="mod-hours">2 sa</div><div class="has-project">✓ Final</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- MODULE CARDS -->
+  <section>
+    <span class="section-label">Modüller</span>
+    <div class="section-title">Detaylı İçerik</div>
+    <div class="modules-grid">
+
+      <!-- M1 -->
+      <div class="mod-card c1">
+        <div class="card-top">
+          <div class="card-num">Modül 01 · 2 Saat</div>
+          <div class="card-hours">⏱ 2 sa</div>
+        </div>
+        <div class="card-title">Temeller & Ortam Kurulumu</div>
+        <ul class="card-topics">
+          <li><strong style="color:#93C5FD">Node.js v22 LTS</strong> (v20 EOL: Nisan 2026), npm ve VS Code kurulumu</li>
+          <li>n8n lokal kurulumu: <code style="background:rgba(255,255,255,0.05);padding:1px 5px;border-radius:3px;font-size:11px">npx n8n start</code></li>
+          <li>Docker ile production benzeri ortam</li>
+          <li>Postman / Thunder Client API testi</li>
+          <li>n8n arayüzü turu: Canvas, Node Paneli, Execution History</li>
+          <li>İlk workflow: HTTP Request → Set → Log</li>
+          <li>GitHub repo kurulumu & proje takvimi</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🧪</span> Lab 1 — İlk Workflow (30 dk)</div>
+      </div>
+
+      <!-- M2 -->
+      <div class="mod-card c2">
+        <div class="card-top">
+          <div class="card-num">Modül 02 · 3 Saat</div>
+          <div class="card-hours">⏱ 3 sa</div>
+        </div>
+        <div class="card-title">Prompt Mühendisliği</div>
+        <ul class="card-topics">
+          <li>Token, context window, temperature kavramları</li>
+          <li><strong style="color:#93C5FD">GPT-5.2 Instant</strong> vs <strong style="color:#93C5FD">Claude Sonnet 4</strong> vs <strong style="color:#93C5FD">Gemini 3.1 Pro</strong> karşılaştırması</li>
+          <li>Reasoning modeller: <strong style="color:#93C5FD">OpenAI o3</strong> & <strong style="color:#93C5FD">DeepSeek-R1 (671B)</strong> — ne zaman kullanılır?</li>
+          <li>Zero-shot · Few-shot · Chain-of-Thought prompting</li>
+          <li>Role prompting & Constraint prompting</li>
+          <li>ReAct, Tree of Thought, Meta-prompting</li>
+          <li>Structured Output: JSON / XML çıktı alma</li>
+          <li>RAG temelleri ve n8n'de dinamik prompt oluşturma</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🚀</span> Proje 1 — Akıllı İçerik Üretici</div>
+      </div>
+
+      <!-- M3 -->
+      <div class="mod-card c3">
+        <div class="card-top">
+          <div class="card-num">Modül 03 · 3 Saat</div>
+          <div class="card-hours">⏱ 3 sa</div>
+        </div>
+        <div class="card-title">n8n Temel Kavramlar</div>
+        <ul class="card-topics">
+          <li>Workflow, Node, Connection, Execution modları</li>
+          <li>Trigger tipleri: Manual · Webhook · Schedule · Event</li>
+          <li>Temel node'lar: HTTP Request, Set, IF, Switch, Merge, Loop</li>
+          <li>Error handling: Try-Catch & Error Workflow</li>
+          <li>Google Sheets, Gmail, Telegram entegrasyonları</li>
+          <li>Airtable / Notion bağlantısı</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🚀</span> Proje 2 — Otomasyon Dashboard</div>
+      </div>
+
+      <!-- M4 -->
+      <div class="mod-card c4">
+        <div class="card-top">
+          <div class="card-num">Modül 04 · 3 Saat</div>
+          <div class="card-hours">⏱ 3 sa</div>
+        </div>
+        <div class="card-title">n8n İleri Seviye</div>
+        <ul class="card-topics">
+          <li>Webhook güvenliği: Header doğrulama & HMAC imzalama</li>
+          <li>n8n'i REST API endpoint olarak kullanma</li>
+          <li>Code Node: async/await, lodash, dayjs, axios</li>
+          <li>JSON transform & schema validation</li>
+          <li>Sub-workflow & modüler tasarım (DRY prensibi)</li>
+          <li>PostgreSQL / Supabase CRUD · Redis caching</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🚀</span> Proje 3 — REST API Sunucusu</div>
+      </div>
+
+      <!-- M5 -->
+      <div class="mod-card c5">
+        <div class="card-top">
+          <div class="card-num">Modül 05 · 3 Saat</div>
+          <div class="card-hours">⏱ 3 sa</div>
+        </div>
+        <div class="card-title">AI Agent Tasarımı</div>
+        <ul class="card-topics">
+          <li>Agent nedir? ReAct döngüsü: Observe → Think → Act</li>
+          <li>Tool Calling mimarisi & Function Calling</li>
+          <li>n8n AI Agent Node: model, memory, tools yapılandırması</li>
+          <li><strong style="color:#93C5FD">GPT-5.3-Codex</strong> ile otonom kodlama agent'ı tasarımı</li>
+          <li><strong style="color:#93C5FD">Claude Sonnet 4</strong> — SWE-bench %72.7 başarı, yazılım mühendisliği agent'ları</li>
+          <li>Reasoning modeller: <strong style="color:#93C5FD">o3</strong> & <strong style="color:#93C5FD">DeepSeek-R1</strong> ne zaman, neden?</li>
+          <li>Memory tipleri: Buffer · Summary · Vector Store</li>
+          <li>Pinecone / Supabase pgvector ile RAG pipeline</li>
+          <li>Multi-Agent orkestrasyon & paralel yürütme</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🚀</span> Proje 4 — Şirket İçi Bilgi Asistanı</div>
+      </div>
+
+      <!-- M6 -->
+      <div class="mod-card c6">
+        <div class="card-top">
+          <div class="card-num">Modül 06 · 3 Saat</div>
+          <div class="card-hours">⏱ 3 sa</div>
+        </div>
+        <div class="card-title">Full-Stack Geliştirme</div>
+        <ul class="card-topics">
+          <li>bolt.new ile hızlı prototipleme (React + Vite + Tailwind)</li>
+          <li>Lovable.dev: konuşma tabanlı geliştirme</li>
+          <li>Cursor IDE & v0.dev — AI destekli araçlar</li>
+          <li>Supabase Authentication & Row Level Security</li>
+          <li>Supabase CRUD işlemleri & Realtime</li>
+          <li>Iteratif geliştirme prompt stratejisi</li>
+          <li>CORS, env variable yönetimi, rate limiting</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🚀</span> Proje 5 — SaaS Dashboard</div>
+      </div>
+
+      <!-- M7 -->
+      <div class="mod-card c7">
+        <div class="card-top">
+          <div class="card-num">Modül 07 · 3 Saat</div>
+          <div class="card-hours">⏱ 3 sa</div>
+        </div>
+        <div class="card-title">n8n ↔ Full-Stack Entegrasyon</div>
+        <ul class="card-topics">
+          <li>Frontend → n8n Webhook: kullanıcı eylemi workflow tetikler</li>
+          <li>n8n → Frontend: SSE & WebSocket gerçek zamanlı güncelleme</li>
+          <li>Supabase → n8n: database trigger ile workflow başlatma</li>
+          <li>Polling stratejisi & Optimistic UI</li>
+          <li>Webhook imzalama, API Key yönetimi, ngrok ile lokal test</li>
+          <li>n8n Credential Store kullanımı</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🚀</span> Proje 6 — AI Form İşleyici</div>
+      </div>
+
+      <!-- M8-9 -->
+      <div class="mod-card c8">
+        <div class="card-top">
+          <div class="card-num">Modül 08–09 · 6 Saat</div>
+          <div class="card-hours">⏱ 6 sa</div>
+        </div>
+        <div class="card-title">Gerçek Dünya Projeleri</div>
+        <ul class="card-topics">
+          <li><strong style="color:#fff">Proje 7:</strong> AI Müşteri Destek Sistemi — otomatik ticket yönetimi, eskalasyon, RAG destekli yanıt üretimi</li>
+          <li><strong style="color:#fff">Proje 8:</strong> AI İş Akışı Yönetim Uygulaması — kullanıcı bazlı workflow oluşturma, execution monitoring, AI öneri motoru</li>
+          <li>Whiteboard mimari tasarım oturumu</li>
+          <li>Pair programming & code review</li>
+          <li>Demo sunumu (10 dk/kişi) + akran değerlendirmesi</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🚀</span> Proje 7 & 8 — Tam Stack Uygulamalar</div>
+      </div>
+
+      <!-- M10 -->
+      <div class="mod-card c0">
+        <div class="card-top">
+          <div class="card-num">Modül 10 · 2 Saat</div>
+          <div class="card-hours">⏱ 2 sa</div>
+        </div>
+        <div class="card-title">Deploy & Production</div>
+        <ul class="card-topics">
+          <li>Vercel ile frontend deploy & GitHub Actions entegrasyonu</li>
+          <li>n8n Cloud kurulumu & credential migrasyonu</li>
+          <li>Railway / Render üzerinde self-hosted n8n</li>
+          <li>Uptime monitoring: UptimeRobot / BetterStack</li>
+          <li>Workflow versiyonlama & backup stratejisi</li>
+          <li>Güvenlik kontrol listesi: RLS, CORS, API key rotation</li>
+        </ul>
+        <div class="card-project"><span class="proj-icon">🎓</span> Final Projesi — Kendi SaaS'ını Canlıya Al</div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- PROJECTS -->
+  <section>
+    <span class="section-label">Projeler</span>
+    <div class="section-title">8 Proje + Final</div>
+    <div class="projects-list">
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#3B82F6,#06B6D4)">1</div>
+        <div>
+          <div class="proj-name">Akıllı İçerik Üretici</div>
+          <div class="proj-desc">Bir konu başlığını farklı prompt teknikleriyle işleyip SEO blog yazısı, sosyal medya içeriği ve özet üreten n8n workflow'u. Teknikleri karşılaştırma raporu ile birlikte teslim.</div>
+        </div>
+        <div class="proj-stack"><span class="tag blue">n8n</span><span class="tag purple">GPT-5.2</span><span class="tag green">Prompt Eng.</span></div>
+      </div>
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#8B5CF6,#3B82F6)">2</div>
+        <div>
+          <div class="proj-name">Otomasyon Dashboard</div>
+          <div class="proj-desc">Google Sheets'ten müşteri verisi çeken, filtreleyip otomatik e-posta + Telegram bildirimi gönderen, hata yönetimli workflow.</div>
+        </div>
+        <div class="proj-stack"><span class="tag blue">n8n</span><span class="tag green">Sheets</span><span class="tag cyan">Telegram</span></div>
+      </div>
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#06B6D4,#10B981)">3</div>
+        <div>
+          <div class="proj-name">REST API Sunucusu</div>
+          <div class="proj-desc">n8n üzerinden CRUD destekli "Todo API". Supabase veritabanı, Postman koleksiyonu ile test, HMAC webhook güvenliği.</div>
+        </div>
+        <div class="proj-stack"><span class="tag blue">n8n</span><span class="tag green">Supabase</span><span class="tag amber">REST API</span></div>
+      </div>
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#F59E0B,#F43F5E)">4</div>
+        <div>
+          <div class="proj-name">Şirket İçi Bilgi Asistanı</div>
+          <div class="proj-desc">PDF belgeleri indexleyen, kullanıcı sorularını anlayan, hafızalı RAG agent. Supabase pgvector + OpenAI embedding + n8n AI Agent Node.</div>
+        </div>
+        <div class="proj-stack"><span class="tag blue">n8n</span><span class="tag purple">RAG</span><span class="tag green">pgvector</span><span class="tag cyan">Agent</span></div>
+      </div>
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#10B981,#06B6D4)">5</div>
+        <div>
+          <div class="proj-name">SaaS Dashboard</div>
+          <div class="proj-desc">bolt.new ile geliştirilen, Supabase auth'lu, görev yönetim panosu. Kullanıcı rolleri, CRUD işlemleri, filtreleme ve RLS.</div>
+        </div>
+        <div class="proj-stack"><span class="tag amber">bolt.new</span><span class="tag green">Supabase</span><span class="tag blue">React</span></div>
+      </div>
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#F43F5E,#8B5CF6)">6</div>
+        <div>
+          <div class="proj-name">AI Form İşleyici</div>
+          <div class="proj-desc">Frontend form → n8n webhook → AI doğrulama & analizi → Supabase kayıt → E-posta bildirimi. Sonuç SSE ile anlık frontend'e yansır.</div>
+        </div>
+        <div class="proj-stack"><span class="tag amber">bolt.new</span><span class="tag blue">n8n</span><span class="tag green">Supabase</span><span class="tag cyan">SSE</span></div>
+      </div>
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#3B82F6,#8B5CF6)">7</div>
+        <div>
+          <div class="proj-name">AI Müşteri Destek Sistemi</div>
+          <div class="proj-desc">Tam otomatik destek sistemi: RAG destekli yanıt üretimi, konuşma geçmişi, otomatik eskalasyon ve Slack/Email ticket bildirimi.</div>
+        </div>
+        <div class="proj-stack"><span class="tag amber">bolt.new</span><span class="tag blue">n8n</span><span class="tag purple">RAG</span><span class="tag green">Supabase</span></div>
+      </div>
+
+      <div class="proj-item">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#F59E0B,#10B981)">8</div>
+        <div>
+          <div class="proj-name">AI İş Akışı Yönetim Uygulaması</div>
+          <div class="proj-desc">Kullanıcıların kendi workflow'larını tanımlayıp tetikleyebildiği SaaS. AI tabanlı workflow önerisi, execution history, multi-channel bildirim.</div>
+        </div>
+        <div class="proj-stack"><span class="tag amber">bolt.new</span><span class="tag blue">n8n</span><span class="tag purple">GPT-5.2</span><span class="tag green">Supabase</span></div>
+      </div>
+
+      <div class="proj-item" style="border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.04)">
+        <div class="proj-num-badge" style="background:linear-gradient(135deg,#F59E0B,#F43F5E)">✦</div>
+        <div>
+          <div class="proj-name" style="color:var(--amber)">Final Projesi — Kendi SaaS'ını Geliştir</div>
+          <div class="proj-desc">Öğrenciler kendi SaaS fikirlerini hayata geçirir. Çalışan frontend, n8n backend, AI entegrasyonu ve production'da canlı deploy zorunludur. 15 dk sunum + 5 dk soru-cevap.</div>
+        </div>
+        <div class="proj-stack"><span class="tag amber">Tüm Stack</span><span class="tag green">Canlı Deploy</span></div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- STACK -->
+  <section>
+    <span class="section-label">Teknoloji Stack'i</span>
+    <div class="section-title">Kullanılan Araçlar</div>
+    <div class="stack-grid">
+
+      <div class="stack-card">
+        <div class="stack-cat">Otomasyon & Backend</div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--blue)"></div><div class="stack-name">n8n</div><div class="stack-role">Workflow motoru</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--cyan)"></div><div class="stack-name">Supabase</div><div class="stack-role">DB + Auth + Realtime</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:#EF4444"></div><div class="stack-name">Redis</div><div class="stack-role">Caching</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--muted)"></div><div class="stack-name">PostgreSQL</div><div class="stack-role">Relational DB</div></div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-cat">AI & LLM</div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--green)"></div><div class="stack-name">GPT-5.2 Instant &amp; GPT-5.3-Codex</div><div class="stack-role">Metin üretimi + Otonom kodlama</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:#F97316"></div><div class="stack-name">Claude Sonnet 4 (SWE-bench %72.7)</div><div class="stack-role">Ajan kodlama — sektör lideri</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--blue)"></div><div class="stack-name">Gemini 3.1 Pro</div><div class="stack-role">Karşılaştırma + Ajan kıyaslama</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--cyan)"></div><div class="stack-name">OpenAI o3</div><div class="stack-role">Derin akıl yürütme (reasoning)</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--green)"></div><div class="stack-name">DeepSeek-R1 (671B)</div><div class="stack-role">Açık kaynak reasoning modeli</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--purple)"></div><div class="stack-name">pgvector</div><div class="stack-role">Vector arama (RAG)</div></div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-cat">Full-Stack & Frontend</div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--amber)"></div><div class="stack-name">bolt.new</div><div class="stack-role">Hızlı prototipleme</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--purple)"></div><div class="stack-name">Lovable.dev</div><div class="stack-role">Konuşma ile geliştirme</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--blue)"></div><div class="stack-name">React + Vite</div><div class="stack-role">UI framework</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--cyan)"></div><div class="stack-name">Tailwind CSS</div><div class="stack-role">Styling</div></div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-cat">Deploy & DevOps</div>
+        <div class="stack-item"><div class="stack-dot" style="background:#fff"></div><div class="stack-name">Vercel</div><div class="stack-role">Frontend hosting</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--blue)"></div><div class="stack-name">Railway</div><div class="stack-role">n8n self-host</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--green)"></div><div class="stack-name">n8n Cloud</div><div class="stack-role">Managed n8n</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:#2496ED"></div><div class="stack-name">Docker</div><div class="stack-role">Konteynerizasyon</div></div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-cat">Geliştirici Araçları</div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--orange, #F97316)"></div><div class="stack-name">Cursor IDE</div><div class="stack-role">AI kod editörü</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--amber)"></div><div class="stack-name">Postman</div><div class="stack-role">API testi</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--muted)"></div><div class="stack-name">ngrok</div><div class="stack-role">Lokal webhook testi</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:#F05032"></div><div class="stack-name">GitHub</div><div class="stack-role">Versiyon kontrolü</div></div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-cat">Entegrasyonlar</div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--green)"></div><div class="stack-name">Google Sheets</div><div class="stack-role">Veri kaynağı</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--blue)"></div><div class="stack-name">Telegram Bot</div><div class="stack-role">Bildirimler</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--purple)"></div><div class="stack-name">Slack</div><div class="stack-role">Eskalasyon</div></div>
+        <div class="stack-item"><div class="stack-dot" style="background:var(--rose)"></div><div class="stack-name">Gmail / Outlook</div><div class="stack-role">E-posta otomasyonu</div></div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ASSESSMENT -->
+  <section style="padding-bottom:0">
+    <span class="section-label">Değerlendirme</span>
+    <div class="section-title">Notlandırma & Sertifika</div>
+    <div class="assess-row">
+      <div class="assess-card a1">
+        <div class="assess-pct">30%</div>
+        <div class="assess-label">Modül sonu lab ödevleri</div>
+      </div>
+      <div class="assess-card a2">
+        <div class="assess-pct">30%</div>
+        <div class="assess-label">Ara projeler (1–6)</div>
+      </div>
+      <div class="assess-card a3">
+        <div class="assess-pct">20%</div>
+        <div class="assess-label">Gerçek dünya projeleri (7–8)</div>
+      </div>
+      <div class="assess-card a4">
+        <div class="assess-pct">20%</div>
+        <div class="assess-label">Final projesi & sunum</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:18px 24px;font-size:13.5px;color:#94A3B8;">
+      <strong style="color:var(--amber)">🎓 Sertifika Koşulu:</strong> Tüm modüllerin %80+ katılımı · Tüm projelerin teslimi · Final projesinin başarıyla sunulması
+    </div>
+  </section>
+
+</div><!-- /container -->
+
+<div class="footer">
+  <div><strong>n8n × AI Agents × Full-Stack</strong> — 27+ Saatlik Eğitim Müfredatı</div>
+  <div>10 Modül · 8 Proje · 1 Final · Canlı Deploy</div>
+</div>
+
+</body>
+</html>
